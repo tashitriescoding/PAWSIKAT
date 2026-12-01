@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pawsikat Admin Payments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css" />
+  <style>
+    .payment-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .payment-modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .payment-modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    }
+
+    .payment-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .payment-modal-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .payment-modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #64748b;
+    }
+
+    .payment-form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .payment-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .payment-form-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .payment-form-grid input,
+    .payment-form-grid select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+    }
+
+    .payment-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .payment-meta-sub {
+      color: #64748b;
+      font-size: 0.85rem;
+      margin: 2px 0 0;
+    }
+
+    .payment-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .payment-status-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .payment-status-badge.pending {
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .payment-status-badge.refunded {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .payment-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .payment-filter-bar select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="admin-brand-mark" aria-hidden="true">P</span>
+        <span>Pawsikat</span>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin primary navigation">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="manage-services.html">Services</a>
+        <a href="payments.html" class="active">Payments</a>
+      </nav>
+
+      <div class="admin-sidebar-actions">
+        <a href="../public/index.html" class="public-exit-btn">Public Site</a>
+        <button type="button" class="logout-btn" id="logoutButton">Log out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-title">
+          <p class="eyebrow">Payments</p>
+          <h1>Transactions</h1>
+        </div>
+        <button type="button" class="primary-btn" id="openRecordPaymentButton">+ Record payment</button>
+      </header>
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-label">Collected</div>
+          <div class="stat-value" id="statCollected">₱0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value" id="statPending">₱0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Refunds</div>
+          <div class="stat-value" id="statRefunds">₱0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Avg. ticket</div>
+          <div class="stat-value" id="statAvgTicket">₱0</div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Recent payments</h2>
+          <div class="payment-filter-bar">
+            <select id="paymentStatusFilter" aria-label="Filter payments by status">
+              <option value="all">All statuses</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="payment-list" id="paymentList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="payment-modal-backdrop" id="recordPaymentModal" role="dialog" aria-modal="true" aria-labelledby="recordPaymentTitle" hidden>
+    <div class="payment-modal-card">
+      <div class="payment-modal-header">
+        <h2 id="recordPaymentTitle">Record payment</h2>
+        <button type="button" class="payment-modal-close" id="closeRecordPaymentButton" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="recordPaymentForm" class="payment-form-grid">
+        <label>
+          Customer / Pet name
+          <input type="text" id="paymentCustomer" name="customerName" placeholder="e.g. Peaches Lim (Mochi)" required />
+        </label>
+
+        <div class="payment-form-row">
+          <label>
+            Service or Package
+            <input type="text" id="paymentService" name="serviceName" placeholder="e.g. Bath & Brush" required />
+          </label>
+          <label>
+            Amount (₱)
+            <input type="number" id="paymentAmount" name="amount" min="0" step="1" placeholder="499" required />
+          </label>
+        </div>
+
+        <div class="payment-form-row">
+          <label>
+            Method
+            <select id="paymentMethod" name="method">
+              <option value="GCash">GCash</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select id="paymentStatus" name="status">
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="payment-form-row">
+          <label>
+            Booking code (optional)
+            <input type="text" id="paymentBookingCode" name="bookingCode" placeholder="e.g. B-MXCZKO" />
+          </label>
+          <label>
+            Date
+            <input type="date" id="paymentDate" name="date" required />
+          </label>
+        </div>
+
+        <div class="payment-modal-actions">
+          <button type="button" class="mini-btn" id="cancelRecordPaymentButton">Cancel</button>
+          <button type="submit" class="primary-btn" id="submitRecordPaymentButton">Save payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      addDoc,
+      collection,
+      doc,
+      getDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { auth, db } from "../assets/js/firebase-config.js";
+
+    const statCollected = document.getElementById("statCollected");
+    const statPending = document.getElementById("statPending");
+    const statRefunds = document.getElementById("statRefunds");
+    const statAvgTicket = document.getElementById("statAvgTicket");
+    const paymentList = document.getElementById("paymentList");
+    const statusFilter = document.getElementById("paymentStatusFilter");
+    const logoutButton = document.getElementById("logoutButton");
+
+    const modal = document.getElementById("recordPaymentModal");
+    const openModalBtn = document.getElementById("openRecordPaymentButton");
+    const closeModalBtn = document.getElementById("closeRecordPaymentButton");
+    const cancelModalBtn = document.getElementById("cancelRecordPaymentButton");
+    const recordForm = document.getElementById("recordPaymentForm");
+    const submitPaymentBtn = document.getElementById("submitRecordPaymentButton");
+
+    let allPayments = [];
+    let unsubscribePayments = null;
+
+    function toIsoDate(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatPeso(num = 0) {
+      const value = Number(num) || 0;
+      return `₱${Math.round(value).toLocaleString()}`;
+    }
+
+    function formatShortDate(dateStr = "") {
+      if (!dateStr) return "";
+      const [y, m, d] = String(dateStr).split("-").map(Number);
+      if (!y || !m || !d) return dateStr;
+      return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function openModal() {
+      recordForm.reset();
+      document.getElementById("paymentDate").value = toIsoDate();
+      document.getElementById("paymentStatus").value = "paid";
+      document.getElementById("paymentMethod").value = "GCash";
+      modal.hidden = false;
+      document.getElementById("paymentCustomer").focus();
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+    }
+
+    openModalBtn.addEventListener("click", openModal);
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelModalBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    logoutButton.addEventListener("click", async () => {
+      if (unsubscribePayments) unsubscribePayments();
+      localStorage.removeItem("pawsikat_admin_logged_in");
+      try {
+        await signOut(auth);
+      } catch (_) {}
+      window.location.href = "login.html";
+    });
+
+    function updateStats(payments) {
+      let collected = 0;
+      let pending = 0;
+      let refunds = 0;
+      const nonRefundedAmounts = [];
+
+      payments.forEach((p) => {
+        const amt = Number(p.amount) || 0;
+        const st = String(p.status || "paid").toLowerCase();
+        if (st === "paid" || st === "completed" || st === "confirmed") {
+          collected += amt;
+          nonRefundedAmounts.push(amt);
+        } else if (st === "pending") {
+          pending += amt;
+          nonRefundedAmounts.push(amt);
+        } else if (st === "refunded" || st === "refund") {
+          refunds += amt;
+        }
+      });
+
+      const avgTicket = nonRefundedAmounts.length
+        ? nonRefundedAmounts.reduce((sum, n) => sum + n, 0) / nonRefundedAmounts.length
+        : 0;
+
+      statCollected.textContent = formatPeso(collected);
+      statPending.textContent = formatPeso(pending);
+      statRefunds.textContent = formatPeso(refunds);
+      statAvgTicket.textContent = formatPeso(avgTicket);
+    }
+
+    function renderPayments() {
+      const selectedStatus = statusFilter.value;
+      const filtered = selectedStatus === "all"
+        ? allPayments
+        : allPayments.filter((p) => String(p.status || "paid").toLowerCase() === selectedStatus);
+
+      if (!filtered.length) {
+        paymentList.innerHTML = `<p class="payment-meta-sub">No payments recorded yet.</p>`;
+        return;
+      }
+
+      paymentList.innerHTML = filtered.map((p) => {
+        const st = String(p.status || "paid").toLowerCase();
+        const badgeClass = st === "pending" ? "pending" : (st === "refunded" || st === "refund") ? "refunded" : "";
+        const dateText = formatShortDate(p.date);
+        const subParts = [p.serviceName || "Service", dateText, p.method, p.bookingCode].filter(Boolean);
+
+        return `
+          <div class="payment-row">
+            <div>
+              <strong>${escapeHtml(p.customerName || "Customer")}</strong>
+              <p class="payment-meta-sub">${escapeHtml(subParts.join(" · "))}</p>
+            </div>
+            <div class="payment-right">
+              <span class="payment-status-badge ${badgeClass}">${escapeHtml(st)}</span>
+              <span class="payment-amount">${escapeHtml(formatPeso(p.amount))}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    statusFilter.addEventListener("change", renderPayments);
+
+    recordForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!recordForm.reportValidity()) return;
+
+      const customerName = document.getElementById("paymentCustomer").value.trim();
+      const serviceName = document.getElementById("paymentService").value.trim();
+      const amount = Number(document.getElementById("paymentAmount").value) || 0;
+      const method = document.getElementById("paymentMethod").value;
+      const status = document.getElementById("paymentStatus").value;
+      const bookingCode = document.getElementById("paymentBookingCode").value.trim();
+      const date = document.getElementById("paymentDate").value || toIsoDate();
+
+      submitPaymentBtn.disabled = true;
+      submitPaymentBtn.textContent = "Saving...";
+
+      try {
+        await addDoc(collection(db, "payments"), {
+          customerName,
+          serviceName,
+          amount,
+          method,
+          status,
+          bookingCode,
+          date,
+          createdAt: new Date().toISOString()
+        });
+        closeModal();
+      } catch (err) {
+        console.error("Failed to record payment:", err);
+        alert("Could not save payment. Check your Firestore permissions.");
+      } finally {
+        submitPaymentBtn.disabled = false;
+        submitPaymentBtn.textContent = "Save payment";
+      }
+    });
+
+    function subscribeToPayments() {
+      if (unsubscribePayments) unsubscribePayments();
+
+      unsubscribePayments = onSnapshot(
+        collection(db, "payments"),
+        (snapshot) => {
+          const rows = [];
+          snapshot.forEach((docSnap) => {
+            const d = docSnap.data();
+            rows.push({
+              id: docSnap.id,
+              customerName: d.customerName || d.customer?.name || "Customer",
+              serviceName: d.serviceName || d.service || "Service",
+              amount: Number(d.amount ?? d.total ?? 0),
+              method: d.method || d.paymentMethod || "",
+              status: d.status || "paid",
+              bookingCode: d.bookingCode || d.code || "",
+              date: d.date || "",
+              createdAt: d.createdAt || ""
+            });
+          });
+
+          rows.sort((a, b) => String(b.date || b.createdAt).localeCompare(String(a.date || a.createdAt)));
+          allPayments = rows;
+          updateStats(allPayments);
+          renderPayments();
+        },
+        (err) => {
+          console.error("Error subscribing to payments:", err);
+          paymentList.innerHTML = `<p class="payment-meta-sub">Unable to load payments from Firestore.</p>`;
+        }
+      );
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        localStorage.removeItem("pawsikat_admin_logged_in");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const adminSnap = await getDoc(doc(db, "admins", user.uid));
+        if (!adminSnap.exists()) {
+          await signOut(auth);
+          localStorage.removeItem("pawsikat_admin_logged_in");
+          window.location.href = "login.html";
+          return;
+        }
+
+        localStorage.setItem("pawsikat_admin_logged_in", "true");
+        subscribeToPayments();
+      } catch (err) {
+        console.error("Admin check failed on payments:", err);
+      }
+    });
+  </script>
+</body>
+</html>

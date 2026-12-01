@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services | Pawsikat</title>
+    <meta name="description" content="Explore premium pet grooming services and packages from Pawsikat.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/pawsikat.css">
+    <style>
+        .service-card.is-unavailable {
+            opacity: 0.48;
+            filter: grayscale(0.65);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .service-card.is-unavailable .text-link {
+            pointer-events: auto;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <header class="container site-header">
+        <a href="index.html" class="logo" aria-label="Pawsikat home">
+            <span class="logo-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 8.5C13.3807 8.5 14.5 7.38071 14.5 6C14.5 4.61929 13.3807 3.5 12 3.5C10.6193 3.5 9.5 4.61929 9.5 6C9.5 7.38071 10.6193 8.5 12 8.5Z" fill="white"/>
+                    <path d="M7 11.5C8.38071 11.5 9.5 10.3807 9.5 9C9.5 7.61929 8.38071 6.5 7 6.5C5.61929 6.5 4.5 7.61929 4.5 9C4.5 10.3807 5.61929 11.5 7 11.5Z" fill="white"/>
+                    <path d="M17 11.5C18.3807 11.5 19.5 10.3807 19.5 9C19.5 7.61929 18.3807 6.5 17 6.5C15.6192 6.5 14.5 7.61929 14.5 9C14.5 10.3807 15.6192 11.5 17 11.5Z" fill="white"/>
+                    <path d="M12 21.5C15.5 21.5 18 18.5 18 15C18 12.5 16 11.5 14.5 11.5C13.5 11.5 12.5 13 12 13C11.5 13 10.5 11.5 9.5 11.5C8 11.5 6 12.5 6 15C6 18.5 8.5 21.5 12 21.5Z" fill="white"/>
+                </svg>
+            </span>
+            Pawsikat
+        </a>
+
+        <nav aria-label="Main navigation">
+            <a href="how-it-works.html">How it Works</a>
+            <a href="services.html">Services</a>
+            <a href="packages.html">Packages</a>
+            <a href="groomers.html">Groomers</a>
+            <a href="faq.html">FAQ</a>
+        </nav>
+
+        <div class="header-actions">
+            <a href="mailto:hello@pawsikat.com" class="phone">Message us</a>
+            <a href="../booking/book.html?type=service" class="btn btn-primary">Book Appointment</a>
+        </div>
+    </header>
+
+    <main class="page-main">
+        <section class="page-hero container">
+            <span class="tag green">A la carte services</span>
+            <h1>Choose the right treatment for your pet.</h1>
+            <p>Every service is tailored by breed, coat type, and pet size so your pet gets the right care.</p>
+        </section>
+
+        <section class="container page-section">
+            <div class="services-grid detail-grid">
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 12h16M4 12v4a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-4M4 12a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v3"/><path d="M9 5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱499">₱499</div>
+                        </div>
+                    </div>
+                    <h3>Bath &amp; Brush</h3>
+                    <p>Gentle bath, blow dry, brush out, and ear cleaning for a fresh finish.</p>
+                    <div class="size-pricing" aria-label="Choose a size for Bath & Brush">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱499">Small<br><strong>₱499</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱699">Medium<br><strong>₱699</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱899">Large<br><strong>₱899</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=Bath%20%26%20Brush&size=Small" class="text-link">Book this service</a>
+                </article>
+
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱699">₱699</div>
+                        </div>
+                    </div>
+                    <h3>Full Groom</h3>
+                    <p>Complete cut and styling tailored to your pet’s coat and breed.</p>
+                    <div class="size-pricing" aria-label="Choose a size for Full Groom">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱699">Small<br><strong>₱699</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱999">Medium<br><strong>₱999</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱1,299">Large<br><strong>₱1,299</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=Full%20Groom&size=Small" class="text-link">Book this service</a>
+                </article>
+
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱199">₱199</div>
+                        </div>
+                    </div>
+                    <h3>Nail Trim &amp; Buff</h3>
+                    <p>Safe claw clipping with smoothing to prevent snagging.</p>
+                    <div class="size-pricing" aria-label="Choose a size for Nail Trim & Buff">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱199">Small<br><strong>₱199</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱249">Medium<br><strong>₱249</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱349">Large<br><strong>₱349</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=Nail%20Trim%20%26%20Buff&size=Small" class="text-link">Book this service</a>
+                </article>
+
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱199">₱199</div>
+                        </div>
+                    </div>
+                    <h3>Teeth Cleaning</h3>
+                    <p>Gentle brushing and freshening support for oral hygiene.</p>
+                    <div class="size-pricing" aria-label="Choose a size for Teeth Cleaning">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱199">Small<br><strong>₱199</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱249">Medium<br><strong>₱249</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱299">Large<br><strong>₱299</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=Teeth%20Cleaning&size=Small" class="text-link">Book this service</a>
+                </article>
+
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱399">₱399</div>
+                        </div>
+                    </div>
+                    <h3>De-Shedding</h3>
+                    <p>Reduce loose fur and keep the coat healthy between grooms.</p>
+                    <div class="size-pricing" aria-label="Choose a size for De-Shedding">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱399">Small<br><strong>₱399</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱549">Medium<br><strong>₱549</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱699">Large<br><strong>₱699</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=De-Shedding&size=Small" class="text-link">Book this service</a>
+                </article>
+
+                <article class="service-card detail-service">
+                    <div class="service-top">
+                        <div class="service-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
+                        </div>
+                        <div class="service-price-wrap">
+                            <span class="service-label">Selected</span>
+                            <div class="service-price" data-default="₱299">₱299</div>
+                        </div>
+                    </div>
+                    <h3>Puppy’s First Groom</h3>
+                    <p>A calm, gentle introduction to grooming for new pets.</p>
+                    <div class="size-pricing" aria-label="Choose a size for Puppy’s First Groom">
+                        <button type="button" class="size-option active" data-size="Small" data-price="₱299">Small<br><strong>₱299</strong></button>
+                        <button type="button" class="size-option" data-size="Medium" data-price="₱399">Medium<br><strong>₱399</strong></button>
+                        <button type="button" class="size-option" data-size="Large" data-price="₱499">Large<br><strong>₱499</strong></button>
+                    </div>
+                    <a href="../booking/book.html?type=service&serviceType=Puppy%27s%20First%20Groom&size=Small" class="text-link">Book this service</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="container page-section">
+            <div class="cta-banner">
+                <div>
+                    <span class="tag green">Packages</span>
+                    <h2>Best-value grooming packages for dogs and cats.</h2>
+                </div>
+                <a href="packages.html" class="btn btn-primary">View packages</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a href="../admin/login.html" class="admin-access-link" aria-label="Admin access" title="Admin access">.</a>
+    </footer>
+
+    <script type="module">
+        import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+        import { db } from "../assets/js/firebase-config.js";
+
+        function normKey(value = "") {
+            return String(value)
+                .toLowerCase()
+                .replace(/’/g, "'")
+                .replace(/[^a-z0-9]+/g, " ")
+                .trim();
+        }
+
+        function formatPeso(val) {
+            const num = Number(val);
+            return Number.isNaN(num) ? "₱0" : `₱${num.toLocaleString()}`;
+        }
+
+        function applyCardAvailability(card, isActive) {
+            const link = card.querySelector(".text-link");
+            card.dataset.active = isActive ? "true" : "false";
+            card.hidden = false;
+            card.style.display = "";
+            card.classList.toggle("is-unavailable", !isActive);
+
+            card.querySelectorAll(".size-option").forEach((btn) => {
+                btn.disabled = !isActive;
+            });
+
+            if (!link) return;
+            if (isActive) {
+                link.textContent = "Book this service";
+                link.removeAttribute("aria-disabled");
+            } else {
+                link.textContent = "Unavailable";
+                link.href = "javascript:void(0)";
+                link.setAttribute("aria-disabled", "true");
+            }
+        }
+
+        function syncCardLink(card) {
+            const titleEl = card.querySelector("h3");
+            const linkEl = card.querySelector(".text-link");
+            const priceEl = card.querySelector(".service-price");
+            const activeSizeBtn = card.querySelector(".size-option.active") || card.querySelector(".size-option");
+            const isDisabled = card.dataset.active === "false";
+
+            if (activeSizeBtn && priceEl) {
+                priceEl.textContent = activeSizeBtn.dataset.price || priceEl.textContent.trim();
+            }
+
+            if (!titleEl || !linkEl) return;
+            const serviceName = titleEl.textContent.replace(/’/g, "'").trim();
+            const selectedSize = activeSizeBtn?.dataset.size || "Small";
+
+            if (isDisabled) {
+                linkEl.textContent = "Unavailable";
+                linkEl.href = "javascript:void(0)";
+                linkEl.setAttribute("aria-disabled", "true");
+            } else {
+                linkEl.textContent = "Book this service";
+                linkEl.href = `../booking/book.html?type=service&serviceType=${encodeURIComponent(serviceName)}&size=${encodeURIComponent(selectedSize)}`;
+                linkEl.removeAttribute("aria-disabled");
+            }
+        }
+
+        document.querySelectorAll(".size-option").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+                const card = btn.closest(".service-card");
+                if (!card || card.dataset.active === "false") {
+                    e.preventDefault();
+                    return;
+                }
+                card.querySelectorAll(".size-option").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                syncCardLink(card);
+            });
+        });
+
+        document.querySelectorAll(".service-card .text-link").forEach((link) => {
+            link.addEventListener("click", (e) => {
+                const card = link.closest(".service-card");
+                if (card?.dataset.active === "false") {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        onSnapshot(
+            collection(db, "services"),
+            (snap) => {
+                const byName = new Map();
+                const byId = new Map();
+
+                snap.forEach((docSnap) => {
+                    const d = docSnap.data();
+                    const item = {
+                        id: docSnap.id,
+                        name: d.name || d.title || docSnap.id,
+                        active: d.active !== false && d.enabled !== false,
+                        prices: d.prices || {}
+                    };
+                    byId.set(normKey(docSnap.id), item);
+                    byName.set(normKey(item.name), item);
+                });
+
+                document.querySelectorAll(".service-card.detail-service").forEach((card) => {
+                    const title = card.querySelector("h3")?.textContent || "";
+                    const match = byName.get(normKey(title)) || byId.get(normKey(title));
+                    if (!match) return;
+
+                    card.querySelectorAll(".size-option").forEach((btn) => {
+                        const sizeKey = btn.dataset.size;
+                        if (sizeKey && typeof match.prices[sizeKey] === "number") {
+                            const formatted = formatPeso(match.prices[sizeKey]);
+                            btn.dataset.price = formatted;
+                            const strong = btn.querySelector("strong");
+                            if (strong) strong.textContent = formatted;
+                        }
+                    });
+
+                    applyCardAvailability(card, match.active);
+                    if (match.active) {
+                        syncCardLink(card);
+                    }
+                });
+            },
+            (err) => {
+                console.error("Error listening to services:", err);
+            }
+        );
+    </script>
+</body>
+</html>

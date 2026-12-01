@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pawsikat Admin Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="admin-brand-mark" aria-hidden="true">P</span>
+        <span>Pawsikat</span>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin primary navigation">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="manage-services.html" class="active">Services</a>
+        <a href="payments.html">Payments</a>
+      </nav>
+
+      <div class="admin-sidebar-actions">
+        <a href="../public/index.html" class="public-exit-btn">Public Site</a>
+        <button type="button" class="logout-btn" id="logoutButton">Log out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-title">
+          <p class="eyebrow">Services</p>
+          <h1>Manage offerings</h1>
+        </div>
+        <button type="button" class="primary-btn" id="addServiceButton">+ Add service</button>
+      </header>
+
+      <section class="panel offerings-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Active menu</p>
+            <h2>Active services</h2>
+          </div>
+          <button type="button" class="mini-btn save-offerings-btn" id="saveOfferings" disabled>Save changes</button>
+        </div>
+
+        <div class="service-list offerings-list"></div>
+
+        <p class="save-status" id="saveStatus" aria-live="polite">No unsaved changes</p>
+      </section>
+
+      <div class="unsaved-modal" id="unsavedModal" role="dialog" aria-modal="true" aria-labelledby="unsavedModalTitle" hidden>
+        <div class="unsaved-modal-card">
+          <span class="unsaved-modal-icon" aria-hidden="true">!</span>
+          <h2 id="unsavedModalTitle">Unsaved changes</h2>
+          <p>Your current changes are not saved. Would you like to save it?</p>
+          <div class="unsaved-modal-actions">
+            <button type="button" class="secondary-btn" id="stayOfferingButton">Cancel</button>
+            <button type="button" class="mini-btn" id="leaveOfferingButton">Leave without saving</button>
+            <button type="button" class="primary-btn" id="saveAndLeaveButton">Save and leave</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { auth, db } from "../assets/js/firebase-config.js";
+
+    const offeringsList = document.querySelector(".offerings-list");
+    const saveButton = document.getElementById("saveOfferings");
+    const saveStatus = document.getElementById("saveStatus");
+    const addServiceButton = document.getElementById("addServiceButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const unsavedModal = document.getElementById("unsavedModal");
+    const stayOfferingButton = document.getElementById("stayOfferingButton");
+    const leaveOfferingButton = document.getElementById("leaveOfferingButton");
+    const saveAndLeaveButton = document.getElementById("saveAndLeaveButton");
+
+    const DEFAULT_SERVICES = [
+      { id: "bath-and-brush", name: "Bath & Brush", price: 499, active: true },
+      { id: "full-groom", name: "Full Groom", price: 699, active: true },
+      { id: "nail-trim-and-buff", name: "Nail Trim & Buff", price: 199, active: true },
+      { id: "teeth-cleaning", name: "Teeth Cleaning", price: 199, active: false }
+    ];
+
+    let hasUnsavedChanges = false;
+    let pendingNavigation = null;
+
+    function slugifyId(name = "") {
+      const slug = String(name)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return slug || `service-${Date.now()}`;
+    }
+
+    function parsePriceNumber(value) {
+      if (typeof value === "number" && !Number.isNaN(value)) return value;
+      const cleaned = Number(String(value || "").replace(/[^\d.]/g, ""));
+      return Number.isNaN(cleaned) ? 0 : cleaned;
+    }
+
+    function formatPriceDisplay(priceNum) {
+      const num = parsePriceNumber(priceNum);
+      return `₱${num.toLocaleString()}`;
+    }
+
+    function escapeAttr(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function markOfferingsChanged() {
+      hasUnsavedChanges = true;
+      saveButton.disabled = false;
+      saveButton.classList.add("save-needed");
+      saveStatus.textContent = "Unsaved changes";
+      saveStatus.classList.add("has-changes");
+    }
+
+    function createOfferingRow(service = {}) {
+      const row = document.createElement("div");
+      row.className = "service-row offering-row";
+      row.dataset.docId = service.id || slugifyId(service.name || "new-service");
+
+      const priceText = formatPriceDisplay(service.price ?? 0);
+      const isActive = service.active !== false;
+
+      row.innerHTML = `
+        <div class="offering-fields">
+          <label>
+            Service name
+            <input type="text" class="offering-name" value="${escapeAttr(service.name || "New service")}" placeholder="Service name">
+          </label>
+          <label>
+            Starting price
+            <input type="text" class="offering-price" value="${escapeAttr(priceText)}" placeholder="e.g. ₱499">
+          </label>
+        </div>
+        <label class="switch" title="Available for booking">
+          <input class="offering-toggle" ${isActive ? "checked" : ""} type="checkbox">
+          <span class="slider"></span>
+        </label>`;
+
+      offeringsList.appendChild(row);
+      bindOfferingChanges();
+      return row;
+    }
+
+    function bindOfferingChanges() {
+      document.querySelectorAll(".offering-name, .offering-price, .offering-toggle").forEach((control) => {
+        control.removeEventListener("input", markOfferingsChanged);
+        control.removeEventListener("change", markOfferingsChanged);
+        control.addEventListener("input", markOfferingsChanged);
+        control.addEventListener("change", markOfferingsChanged);
+      });
+    }
+
+    async function loadServicesFromFirestore() {
+      saveStatus.textContent = "Loading services...";
+      try {
+        const snap = await getDocs(collection(db, "services"));
+        offeringsList.innerHTML = "";
+
+        if (snap.empty) {
+          DEFAULT_SERVICES.forEach((svc) => createOfferingRow(svc));
+          saveStatus.textContent = "Default services shown — click Save changes to store in Firestore";
+          saveButton.disabled = false;
+          hasUnsavedChanges = true;
+          return;
+        }
+
+        const services = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          services.push({
+            id: docSnap.id,
+            name: data.name || data.title || docSnap.id,
+            price: data.price ?? data.startingPrice ?? 0,
+            active: data.active ?? data.enabled ?? true
+          });
+        });
+
+        services.forEach((svc) => createOfferingRow(svc));
+        hasUnsavedChanges = false;
+        saveButton.disabled = true;
+        saveButton.classList.remove("save-needed");
+        saveStatus.textContent = "No unsaved changes";
+        saveStatus.classList.remove("has-changes");
+      } catch (err) {
+        console.error("Failed to load services:", err);
+        saveStatus.textContent = "Could not load services from Firestore.";
+      }
+    }
+
+    async function saveOfferings() {
+      saveStatus.textContent = "Saving to Firestore...";
+      saveButton.disabled = true;
+
+      const rows = [...document.querySelectorAll(".offering-row")];
+      const usedIds = new Set();
+
+      try {
+        for (const row of rows) {
+          const name = row.querySelector(".offering-name").value.trim();
+          if (!name) continue;
+
+          const priceInput = row.querySelector(".offering-price");
+          const priceNumber = parsePriceNumber(priceInput.value);
+          priceInput.value = formatPriceDisplay(priceNumber);
+
+          const active = row.querySelector(".offering-toggle").checked;
+          let docId = row.dataset.docId || slugifyId(name);
+          if (usedIds.has(docId)) {
+            docId = `${docId}-${usedIds.size + 1}`;
+          }
+          usedIds.add(docId);
+          row.dataset.docId = docId;
+
+          await setDoc(
+            doc(db, "services", docId),
+            {
+              name,
+              price: priceNumber,
+              startingPrice: priceNumber,
+              active,
+              enabled: active,
+              updatedAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+        }
+
+        hasUnsavedChanges = false;
+        saveButton.disabled = true;
+        saveButton.classList.remove("save-needed");
+        saveStatus.textContent = "Changes saved to Firestore";
+        saveStatus.classList.remove("has-changes");
+
+        window.clearTimeout(saveButton.saveStatusTimer);
+        saveButton.saveStatusTimer = window.setTimeout(() => {
+          if (!hasUnsavedChanges) saveStatus.textContent = "No unsaved changes";
+        }, 1800);
+      } catch (err) {
+        console.error("Failed to save services:", err);
+        saveButton.disabled = false;
+        saveStatus.textContent = "Error saving changes. Check permissions.";
+      }
+    }
+
+    async function finishLeave(destination) {
+      if (destination === "login.html") {
+        localStorage.removeItem("pawsikat_admin_logged_in");
+        try {
+          await signOut(auth);
+        } catch (_) {}
+      }
+      window.location.href = destination;
+    }
+
+    function requestLeave(destination, force = false) {
+      pendingNavigation = destination || null;
+      if (hasUnsavedChanges && !force) {
+        unsavedModal.removeAttribute("hidden");
+      } else if (pendingNavigation) {
+        finishLeave(pendingNavigation);
+      }
+    }
+
+    addServiceButton.addEventListener("click", () => {
+      const row = createOfferingRow({
+        id: `service-${Date.now()}`,
+        name: "New service",
+        price: 0,
+        active: true
+      });
+      markOfferingsChanged();
+      row.querySelector(".offering-name").select();
+    });
+
+    saveButton.addEventListener("click", saveOfferings);
+
+    logoutButton.addEventListener("click", (event) => {
+      if (!hasUnsavedChanges) {
+        event.preventDefault();
+        finishLeave("login.html");
+        return;
+      }
+      event.preventDefault();
+      requestLeave("login.html");
+    });
+
+    stayOfferingButton.addEventListener("click", () => {
+      unsavedModal.setAttribute("hidden", "true");
+      pendingNavigation = null;
+    });
+
+    leaveOfferingButton.addEventListener("click", () => {
+      hasUnsavedChanges = false;
+      unsavedModal.setAttribute("hidden", "true");
+      if (pendingNavigation) finishLeave(pendingNavigation);
+    });
+
+    saveAndLeaveButton.addEventListener("click", async () => {
+      await saveOfferings();
+      unsavedModal.setAttribute("hidden", "true");
+      if (pendingNavigation) finishLeave(pendingNavigation);
+    });
+
+    document.querySelectorAll(".admin-sidebar a").forEach((control) => {
+      control.addEventListener("click", (event) => {
+        if (!hasUnsavedChanges) return;
+        event.preventDefault();
+        requestLeave(control.getAttribute("href"));
+      });
+    });
+
+    window.addEventListener("beforeunload", (event) => {
+      if (!hasUnsavedChanges) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        localStorage.removeItem("pawsikat_admin_logged_in");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const adminSnap = await getDoc(doc(db, "admins", user.uid));
+        if (!adminSnap.exists()) {
+          await signOut(auth);
+          localStorage.removeItem("pawsikat_admin_logged_in");
+          window.location.href = "login.html";
+          return;
+        }
+
+        localStorage.setItem("pawsikat_admin_logged_in", "true");
+        await loadServicesFromFirestore();
+      } catch (err) {
+        console.error("Admin check failed on manage-services:", err);
+      }
+    });
+  </script>
+</body>
+</html>

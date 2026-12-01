@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment | Pawsikat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/pawsikat.css">
+</head>
+<body>
+    <header class="container site-header">
+        <a href="../public/index.html" class="logo" aria-label="Pawsikat home">
+            <span class="logo-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 8.5C13.3807 8.5 14.5 7.38071 14.5 6C14.5 4.61929 13.3807 3.5 12 3.5C10.6193 3.5 9.5 4.61929 9.5 6C9.5 7.38071 10.6193 8.5 12 8.5Z" fill="white"/>
+                    <path d="M7 11.5C8.38071 11.5 9.5 10.3807 9.5 9C9.5 7.61929 8.38071 6.5 7 6.5C5.61929 6.5 4.5 7.61929 4.5 9C4.5 10.3807 5.61929 11.5 7 11.5Z" fill="white"/>
+                    <path d="M17 11.5C18.3807 11.5 19.5 10.3807 19.5 9C19.5 7.61929 18.3807 6.5 17 6.5C15.6192 6.5 14.5 7.61929 14.5 9C14.5 10.3807 15.6192 11.5 17 11.5Z" fill="white"/>
+                    <path d="M12 21.5C15.5 21.5 18 18.5 18 15C18 12.5 16 11.5 14.5 11.5C13.5 11.5 12.5 13 12 13C11.5 13 10.5 11.5 9.5 11.5C8 11.5 6 12.5 6 15C6 18.5 8.5 21.5 12 21.5Z" fill="white"/>
+                </svg>
+            </span>
+            Pawsikat
+        </a>
+        <nav aria-label="Main navigation">
+            <a href="../public/how-it-works.html">How it Works</a>
+            <a href="../public/services.html">Services</a>
+            <a href="../public/packages.html">Packages</a>
+            <a href="../public/groomers.html">Groomers</a>
+            <a href="../public/faq.html">FAQ</a>
+        </nav>
+        <div class="header-actions">
+            <a href="mailto:hello@pawsikat.com" class="phone">Message us</a>
+            <a href="book.html" class="btn btn-primary">Book Appointment</a>
+        </div>
+    </header>
+
+    <main class="page-main">
+        <section class="page-hero container compact-hero">
+            <span class="tag green">Confirm details</span>
+            <h1>Just one last check before we confirm.</h1>
+            <p>Review the appointment details and add your contact info and any final notes.</p>
+        </section>
+
+        <section class="container page-section booking-layout">
+            <form class="booking-form compact-form" id="booking-step-three">
+                <div class="booking-progress">
+                    <span>1</span>
+                    <span>2</span>
+                    <span class="active">3</span>
+                </div>
+
+                <div class="confirmation-box">
+                    <h3>Appointment overview</h3>
+                    <p><strong>Pet:</strong> <span id="summary-pet">—</span></p>
+                    <p><strong>Pet type:</strong> <span id="summary-pet-type">—</span></p>
+                    <p><strong id="summary-selection-label">Service:</strong> <span id="summary-selection">—</span></p>
+                    <p id="summary-addon-row" hidden><strong>Add-on:</strong> <span id="summary-addon"></span></p>
+                    <p><strong>Preferred date:</strong> <span id="summary-date">—</span></p>
+                    <p><strong>Time:</strong> <span id="summary-time">—</span></p>
+                    <p><strong>Stylist:</strong> <span id="summary-stylist">—</span></p>
+                    <p><strong>Size:</strong> <span id="summary-size">—</span></p>
+                    <p><strong>Estimated total:</strong> <span id="summary-total">Loading…</span></p>
+                </div>
+
+                <div class="field-row two-col">
+                    <label>
+                        Your name
+                        <input type="text" name="ownerName" placeholder="e.g. Juan dela Cruz" required>
+                    </label>
+                    <label>
+                        Mobile number
+                        <input type="tel" name="phone" placeholder="e.g. 0917 123 4567" required>
+                    </label>
+                </div>
+
+                <label>
+                    Email address
+                    <input type="email" name="email" placeholder="e.g. you@example.com" required>
+                </label>
+
+                <label>
+                    Notes for the groomer
+                    <textarea name="notes" rows="4" placeholder="Example: Please keep the face trim shorter and the paws neat."></textarea>
+                </label>
+
+                <p id="booking-error" role="alert" style="color:#b33636;font-weight:600;margin:0;"></p>
+
+                <div class="nav-row">
+                    <a href="step-2.html" id="previous-step-link" class="btn btn-outline">Previous</a>
+                    <button type="submit" id="confirm-btn" class="btn btn-primary">Confirm booking</button>
+                </div>
+            </form>
+
+            <aside class="summary-card">
+                <span class="tag green">Booking summary</span>
+                <h3>Everything is ready for your pet’s appointment.</h3>
+                <ul>
+                    <li>Friendly and professional service</li>
+                    <li>Tailored care for your pet</li>
+                    <li>Confirmation delivered by email</li>
+                </ul>
+                <a href="../public/services.html" class="btn btn-outline">Need another service?</a>
+            </aside>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a href="../admin/login.html" class="admin-access-link" aria-label="Admin access" title="Admin access">.</a>
+    </footer>
+
+    <script type="module">
+        import { createBooking, getBookingQuote } from '../assets/js/booking-api.js';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const bookingType = urlParams.get('bookingType') || urlParams.get('type') || 'service';
+        const isPackage = bookingType === 'package';
+        const get = (...names) => names.map((n) => urlParams.get(n)).find((v) => v);
+        const setText = (id, v) => { document.getElementById(id).textContent = v || '—'; };
+
+        const dateValue = get(isPackage ? 'datePackage' : 'date', 'date');
+        const timeValue = get(isPackage ? 'timePackage' : 'time', 'time');
+        const packageName = get('packageName', 'plan');
+        const serviceName = get('serviceType', 'service');
+        const addOn = get('addons');
+        const groomerName = get('groomer') || 'Any Stylist';
+        const size = get('size', 'serviceSize');
+
+        const prettyDate = dateValue
+            ? new Date(dateValue + 'T00:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+            : '—';
+
+        setText('summary-pet', get('petName'));
+        setText('summary-pet-type', get('petType', 'petTypeService'));
+        document.getElementById('summary-selection-label').textContent = isPackage ? 'Package:' : 'Service:';
+        setText('summary-selection', isPackage ? packageName : serviceName);
+        setText('summary-date', prettyDate);
+        setText('summary-time', timeValue);
+        setText('summary-stylist', groomerName);
+        setText('summary-size', size);
+        if (isPackage && addOn) {
+            setText('summary-addon', addOn);
+            document.getElementById('summary-addon-row').hidden = false;
+        }
+        document.getElementById('previous-step-link').href = 'step-2.html' + window.location.search;
+
+        const form = document.getElementById('booking-step-three');
+        const btn = document.getElementById('confirm-btn');
+        const errorBox = document.getElementById('booking-error');
+
+        const bookingDetails = {
+            bookingType: isPackage ? 'package' : 'service',
+            serviceName: isPackage ? null : serviceName,
+            packageName: isPackage ? packageName : null,
+            addOn: isPackage ? addOn : null,
+            size
+        };
+        const totalPreview = document.getElementById('summary-total');
+        getBookingQuote(bookingDetails)
+            .then((total) => {
+                totalPreview.textContent = '₱' + Number(total).toLocaleString('en-PH');
+            })
+            .catch((err) => {
+                console.error('Unable to load booking estimate:', err);
+                totalPreview.textContent = 'Unavailable';
+            });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            errorBox.textContent = '';
+            btn.disabled = true;
+            btn.textContent = 'Booking…';
+            const f = Object.fromEntries(new FormData(form));
+
+            try {
+                const result = await createBooking({
+                    ...bookingDetails,
+                    petName: get('petName'),
+                    petType: get('petType', 'petTypeService'),
+                    breed: get('breed'),
+                    age: get('age'),
+                    haircutRequest: get('haircutRequest'),
+                    groomerName,
+                    date: dateValue,
+                    time: timeValue,
+                    notes: f.notes || get('packageNote') || '',
+                    ownerName: f.ownerName,
+                    phone: f.phone,
+                    email: f.email
+                });
+
+                const next = new URLSearchParams({
+                    code: result.code,
+                    stylist: result.staffName,
+                    total: String(result.total),
+                    pet: get('petName') || '',
+                    item: (isPackage ? packageName : serviceName) || '',
+                    isPackage: isPackage ? '1' : '0',
+                    date: prettyDate,
+                    time: timeValue || ''
+                });
+                window.location.href = 'book-confirmation.html?' + next.toString();
+            } catch (err) {
+                console.error(err);
+                btn.disabled = false;
+                btn.textContent = 'Confirm booking';
+                const messages = {
+                    SLOT_UNAVAILABLE: 'Sorry, that time is already booked. Please go back and pick another slot.',
+                    UNKNOWN_SERVICE: 'We could not find this service in the current catalog. Please go back and choose another service.',
+                    UNKNOWN_PACKAGE: 'We could not find this package in the current catalog. Please go back and choose another package.',
+                    NO_STAFF_AVAILABLE: 'No stylist is currently available for booking. Please try again later or message us at hello@pawsikat.com.'
+                };
+                errorBox.textContent = messages[err.message] || 'Something went wrong. Please try again, or message us at hello@pawsikat.com.';
+            }
+        });
+    </script>
+</body>
+</html>

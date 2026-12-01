@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pawsikat Admin Appointments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="admin-brand-mark" aria-hidden="true">P</span>
+        <span>Pawsikat</span>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin primary navigation">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="appointments.html" class="active">Appointments</a>
+        <a href="manage-services.html">Services</a>
+        <a href="payments.html">Payments</a>
+      </nav>
+
+      <div class="admin-sidebar-actions">
+        <a href="../public/index.html" class="public-exit-btn">Public Site</a>
+        <button type="button" class="logout-btn" id="logoutButton">Log out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-title">
+          <p class="eyebrow">Appointments</p>
+          <h1>Schedule overview</h1>
+        </div>
+        <button type="button" class="primary-btn">+ Add booking</button>
+      </header>
+
+      <section class="calendar-layout">
+        <div class="panel calendar-panel">
+          <div class="calendar-toolbar">
+            <button type="button" class="calendar-nav-btn" id="previousMonth" aria-label="Previous month">←</button>
+            <h2 id="calendarTitle">December 2026</h2>
+            <button type="button" class="calendar-nav-btn" id="nextMonth" aria-label="Next month">→</button>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid" aria-label="Appointment calendar"></div>
+        </div>
+
+        <aside class="panel day-schedule-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Selected day</p>
+              <h2 id="selectedDayTitle">December 17, 2026</h2>
+            </div>
+            <button type="button" class="mini-btn" id="todayButton">Today</button>
+          </div>
+
+          <div class="day-booking-list" id="dayBookingList"></div>
+          <p class="no-bookings" id="noDayBookings" hidden>No appointments scheduled for this day.</p>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { collection, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { auth, db } from "../assets/js/firebase-config.js";
+
+    const calendarTitle = document.getElementById("calendarTitle");
+    const calendarGrid = document.getElementById("calendarGrid");
+    const selectedDayTitle = document.getElementById("selectedDayTitle");
+    const dayBookingList = document.getElementById("dayBookingList");
+    const noDayBookings = document.getElementById("noDayBookings");
+    const logoutButton = document.getElementById("logoutButton");
+
+    let visibleMonth = new Date(2026, 11, 1); // December 2026
+    let selectedDate = "2026-12-17";
+    let appointmentsByDate = {};
+    let unsubscribeBookings = null;
+
+    logoutButton.addEventListener("click", async () => {
+      if (unsubscribeBookings) unsubscribeBookings();
+      localStorage.removeItem("pawsikat_admin_logged_in");
+      try {
+        await signOut(auth);
+      } catch (_) {}
+      window.location.href = "login.html";
+    });
+
+    function formatDateKey(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeBooking(id, raw) {
+      const petObj = Array.isArray(raw.pets) ? raw.pets[0] : raw.pet;
+      const petName =
+        raw.petName ||
+        petObj?.name ||
+        raw.customer?.petName ||
+        "Pet";
+
+      const serviceName =
+        raw.serviceName ||
+        raw.packageName ||
+        (Array.isArray(raw.services) && raw.services[0]?.name) ||
+        raw.service?.name ||
+        raw.bookingType ||
+        "Appointment";
+
+      const groomerName =
+        raw.stylistName ||
+        raw.groomerName ||
+        raw.staffName ||
+        raw.stylist?.name ||
+        raw.staffId ||
+        "Unassigned";
+
+      const timeLabel = raw.time || raw.slotTime || raw.timeSlot || "TBD";
+      const statusLabel = raw.status
+        ? String(raw.status).charAt(0).toUpperCase() + String(raw.status).slice(1)
+        : "Pending";
+
+      return {
+        id,
+        date: raw.date || "",
+        time: timeLabel,
+        pet: petName,
+        service: serviceName,
+        groomer: groomerName,
+        status: statusLabel,
+        code: raw.code || ""
+      };
+    }
+
+    function renderCalendar() {
+      const year = visibleMonth.getFullYear();
+      const month = visibleMonth.getMonth();
+      calendarTitle.textContent = visibleMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      calendarGrid.innerHTML = "";
+
+      for (let i = 0; i < firstDay; i++) {
+        const blank = document.createElement("span");
+        blank.className = "calendar-day calendar-day-empty";
+        calendarGrid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = formatDateKey(year, month, day);
+        const count = appointmentsByDate[dateKey]?.length || 0;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day";
+        button.dataset.date = dateKey;
+        button.classList.toggle("selected", dateKey === selectedDate);
+        button.classList.toggle("has-appointments", count > 0);
+        button.innerHTML = `<span>${day}</span>${count ? `<small>${count} booking${count > 1 ? "s" : ""}</small>` : ""}`;
+        button.addEventListener("click", () => selectDay(dateKey));
+        calendarGrid.appendChild(button);
+      }
+    }
+
+    function selectDay(dateKey) {
+      selectedDate = dateKey;
+      const [year, month, day] = dateKey.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      selectedDayTitle.textContent = date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+      renderCalendar();
+
+      const appointments = appointmentsByDate[dateKey] || [];
+      noDayBookings.hidden = appointments.length > 0;
+      dayBookingList.hidden = appointments.length === 0;
+      dayBookingList.innerHTML = appointments.map((appointment) => {
+        const statusClass = appointment.status.toLowerCase();
+        const titleText = `${escapeHtml(appointment.pet)} · ${escapeHtml(appointment.service)}`;
+        const subtitleText = appointment.code
+          ? `${escapeHtml(appointment.groomer)} · ${escapeHtml(appointment.code)}`
+          : escapeHtml(appointment.groomer);
+
+        return `
+          <article class="day-booking">
+            <div class="day-time">${escapeHtml(appointment.time)}</div>
+            <div class="day-booking-details"><strong>${titleText}</strong><span>${subtitleText}</span></div>
+            <span class="status-pill ${escapeHtml(statusClass)}">${escapeHtml(appointment.status)}</span>
+          </article>`;
+      }).join("");
+    }
+
+    function subscribeToBookings() {
+      if (unsubscribeBookings) unsubscribeBookings();
+
+      unsubscribeBookings = onSnapshot(
+        collection(db, "bookings"),
+        (snapshot) => {
+          const grouped = {};
+          snapshot.forEach((docSnap) => {
+            const item = normalizeBooking(docSnap.id, docSnap.data());
+            if (!item.date) return;
+            if (!grouped[item.date]) grouped[item.date] = [];
+            grouped[item.date].push(item);
+          });
+
+          appointmentsByDate = grouped;
+          renderCalendar();
+          selectDay(selectedDate);
+        },
+        (error) => {
+          console.error("Error loading bookings from Firestore:", error);
+          noDayBookings.textContent = "Unable to load bookings from Firestore.";
+          noDayBookings.hidden = false;
+          dayBookingList.hidden = true;
+        }
+      );
+    }
+
+    document.getElementById("previousMonth").addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    document.getElementById("todayButton").addEventListener("click", () => {
+      const now = new Date();
+      visibleMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      selectDay(formatDateKey(now.getFullYear(), now.getMonth(), now.getDate()));
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        localStorage.removeItem("pawsikat_admin_logged_in");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const adminSnap = await getDoc(doc(db, "admins", user.uid));
+        if (!adminSnap.exists()) {
+          await signOut(auth);
+          localStorage.removeItem("pawsikat_admin_logged_in");
+          window.location.href = "login.html";
+          return;
+        }
+
+        localStorage.setItem("pawsikat_admin_logged_in", "true");
+        subscribeToBookings();
+      } catch (err) {
+        console.error("Admin authorization check failed:", err);
+      }
+    });
+
+    renderCalendar();
+    selectDay(selectedDate);
+  </script>
+</body>
+</html>

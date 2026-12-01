@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pawsikat Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <span class="admin-brand-mark" aria-hidden="true">P</span>
+        <span>Pawsikat</span>
+      </div>
+
+      <nav class="admin-nav" aria-label="Admin primary navigation">
+        <a href="dashboard.html" class="active">Dashboard</a>
+        <a href="appointments.html">Appointments</a>
+        <a href="manage-services.html">Services</a>
+        <a href="payments.html">Payments</a>
+      </nav>
+
+      <div class="admin-sidebar-actions">
+        <a href="../public/index.html" class="public-exit-btn">Public Site</a>
+        <button type="button" class="logout-btn" id="logoutButton">Log out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-title">
+          <p class="eyebrow">Overview</p>
+          <h1>Dashboard</h1>
+        </div>
+        <button type="button" class="primary-btn" id="newAppointmentButton">+ New appointment</button>
+      </header>
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="statToday">0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value" id="statPending">0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Revenue</div>
+          <div class="stat-value" id="statRevenue">₱0</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Satisfaction</div>
+          <div class="stat-value" id="statSatisfaction">4.9/5</div>
+        </article>
+      </section>
+
+      <section class="grid-layout admin-dashboard-grid">
+        <div class="panel upcoming-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Next appointments</p>
+              <h2>Upcoming bookings</h2>
+            </div>
+            <a href="appointments.html" class="mini-btn">View schedule</a>
+          </div>
+
+          <div class="booking-filters" aria-label="Filter upcoming bookings">
+            <label>
+              Groomer
+              <select id="groomerFilter">
+                <option value="all">All groomers</option>
+              </select>
+            </label>
+
+            <label>
+              Day
+              <select id="dayFilter">
+                <option value="all">All days</option>
+              </select>
+            </label>
+
+            <label>
+              Service
+              <select id="serviceFilter">
+                <option value="all">All services</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="upcoming-groups" id="upcomingBookings"></div>
+          <p class="no-bookings" id="noUpcomingBookings" hidden>No upcoming bookings match these filters.</p>
+        </div>
+
+        <div class="panel schedule-summary-panel">
+          <div class="panel-header">
+            <h3>Schedule summary</h3>
+          </div>
+          <div class="schedule-stat-list">
+            <div><span>Today</span><strong id="summaryToday">0</strong></div>
+            <div><span>Tomorrow</span><strong id="summaryTomorrow">0</strong></div>
+            <div><span>Next 7 days</span><strong id="summaryNext7">0</strong></div>
+          </div>
+          <a href="appointments.html" class="primary-btn schedule-link">Open calendar</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { collection, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { auth, db } from "../assets/js/firebase-config.js";
+
+    const statToday = document.getElementById("statToday");
+    const statPending = document.getElementById("statPending");
+    const statRevenue = document.getElementById("statRevenue");
+    const statSatisfaction = document.getElementById("statSatisfaction");
+
+    const summaryToday = document.getElementById("summaryToday");
+    const summaryTomorrow = document.getElementById("summaryTomorrow");
+    const summaryNext7 = document.getElementById("summaryNext7");
+
+    const groomerFilter = document.getElementById("groomerFilter");
+    const dayFilter = document.getElementById("dayFilter");
+    const serviceFilter = document.getElementById("serviceFilter");
+    const upcomingBookingsEl = document.getElementById("upcomingBookings");
+    const noUpcomingBookings = document.getElementById("noUpcomingBookings");
+    const logoutButton = document.getElementById("logoutButton");
+    const newAppointmentButton = document.getElementById("newAppointmentButton");
+
+    let allBookings = [];
+    let unsubscribeBookings = null;
+
+    logoutButton.addEventListener("click", async () => {
+      if (unsubscribeBookings) unsubscribeBookings();
+      localStorage.removeItem("pawsikat_admin_logged_in");
+      try {
+        await signOut(auth);
+      } catch (_) {}
+      window.location.href = "login.html";
+    });
+
+    newAppointmentButton.addEventListener("click", () => {
+      window.location.href = "appointments.html";
+    });
+
+    function toDateKey(dateObj) {
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
+    }
+
+    function parsePrice(raw) {
+      const candidates = [
+        raw.total,
+        raw.totalAmount,
+        raw.amount,
+        raw.price,
+        raw.packagePrice,
+        raw.servicePrice
+      ];
+      for (const val of candidates) {
+        if (typeof val === "number" && !Number.isNaN(val)) return val;
+        if (typeof val === "string") {
+          const cleaned = Number(val.replace(/[^\d.-]/g, ""));
+          if (!Number.isNaN(cleaned) && cleaned > 0) return cleaned;
+        }
+      }
+      return 0;
+    }
+
+    function escapeHtml(value = "") {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getInitials(name = "") {
+      const parts = String(name).trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "PK";
+      return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+    }
+
+    function formatShortDate(dateStr = "") {
+      const [y, m, d] = String(dateStr).split("-").map(Number);
+      if (!y || !m || !d) return dateStr;
+      return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function normalizeBooking(id, raw) {
+      const petObj = Array.isArray(raw.pets) ? raw.pets[0] : raw.pet;
+      const petName =
+        raw.petName ||
+        petObj?.name ||
+        raw.customer?.petName ||
+        "Pet";
+
+      const serviceName =
+        raw.serviceName ||
+        raw.packageName ||
+        (Array.isArray(raw.services) && raw.services[0]?.name) ||
+        raw.service?.name ||
+        raw.bookingType ||
+        "Appointment";
+
+      const groomerName =
+        raw.stylistName ||
+        raw.groomerName ||
+        raw.staffName ||
+        raw.stylist?.name ||
+        raw.staffId ||
+        "Unassigned";
+
+      const statusRaw = String(raw.status || "pending").toLowerCase();
+      const statusLabel = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1);
+
+      return {
+        id,
+        date: raw.date || "",
+        time: raw.time || raw.slotTime || raw.timeSlot || "TBD",
+        pet: petName,
+        service: serviceName,
+        groomer: groomerName,
+        status: statusLabel,
+        statusKey: statusRaw,
+        price: parsePrice(raw),
+        code: raw.code || ""
+      };
+    }
+
+    function updateStatsAndSummary(bookings) {
+  const now = new Date();
+  const realTodayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const realTodayKey = toDateKey(realTodayStart);
+
+  let realTodayCount = 0;
+  let pendingCount = 0;
+  let revenueTotal = 0;
+
+  const parsedDates = bookings
+    .map((b) => {
+      const [y, m, d] = String(b.date).split("-").map(Number);
+      if (!y || !m || !d) return null;
+      return { booking: b, dateObj: new Date(y, m - 1, d), key: b.date };
+    })
+    .filter(Boolean);
+
+  bookings.forEach((b) => {
+    if (b.date === realTodayKey) realTodayCount++;
+    if (b.statusKey === "pending") pendingCount++;
+    if (b.statusKey !== "cancelled") revenueTotal += b.price;
+  });
+
+  // Use real today for Schedule summary if bookings exist today, otherwise anchor to earliest upcoming booking
+  const hasRealTodayBookings = parsedDates.some((item) => item.key === realTodayKey);
+  const upcomingSorted = parsedDates
+    .filter((item) => item.dateObj >= realTodayStart)
+    .sort((a, b) => a.dateObj - b.dateObj);
+
+  const anchorStart = hasRealTodayBookings || !upcomingSorted.length
+    ? realTodayStart
+    : upcomingSorted[0].dateObj;
+
+  const anchorKey = toDateKey(anchorStart);
+  const anchorTomorrow = new Date(anchorStart);
+  anchorTomorrow.setDate(anchorStart.getDate() + 1);
+  const anchorTomorrowKey = toDateKey(anchorTomorrow);
+
+  const anchorSevenDaysEnd = new Date(anchorStart);
+  anchorSevenDaysEnd.setDate(anchorStart.getDate() + 7);
+
+  let summaryTodayCount = 0;
+  let summaryTomorrowCount = 0;
+  let summaryNext7Count = 0;
+
+  parsedDates.forEach(({ key, dateObj }) => {
+    if (key === anchorKey) summaryTodayCount++;
+    if (key === anchorTomorrowKey) summaryTomorrowCount++;
+    if (dateObj >= anchorStart && dateObj <= anchorSevenDaysEnd) {
+      summaryNext7Count++;
+    }
+  });
+
+  statToday.textContent = String(realTodayCount);
+  statPending.textContent = String(pendingCount);
+  statRevenue.textContent = revenueTotal >= 1000
+    ? `₱${(revenueTotal / 1000).toFixed(revenueTotal % 1000 === 0 ? 0 : 1)}k`
+    : `₱${revenueTotal.toLocaleString()}`;
+
+  summaryToday.textContent = String(summaryTodayCount);
+  summaryTomorrow.textContent = String(summaryTomorrowCount);
+  summaryNext7.textContent = String(summaryNext7Count);
+}
+
+    function populateFilterOptions(bookings) {
+      const prevGroomer = groomerFilter.value;
+      const prevDay = dayFilter.value;
+      const prevService = serviceFilter.value;
+
+      const groomers = [...new Set(bookings.map((b) => b.groomer).filter(Boolean))].sort();
+      const days = [...new Set(bookings.map((b) => b.date).filter(Boolean))].sort();
+      const services = [...new Set(bookings.map((b) => b.service).filter(Boolean))].sort();
+
+      groomerFilter.innerHTML = `<option value="all">All groomers</option>` +
+        groomers.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+
+      dayFilter.innerHTML = `<option value="all">All days</option>` +
+        days.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(formatShortDate(d))} (${escapeHtml(d)})</option>`).join("");
+
+      serviceFilter.innerHTML = `<option value="all">All services</option>` +
+        services.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+
+      groomerFilter.value = groomers.includes(prevGroomer) ? prevGroomer : "all";
+      dayFilter.value = days.includes(prevDay) ? prevDay : "all";
+      serviceFilter.value = services.includes(prevService) ? prevService : "all";
+    }
+
+    function renderUpcomingBookings() {
+      const selectedGroomer = groomerFilter.value;
+      const selectedDay = dayFilter.value;
+      const selectedService = serviceFilter.value;
+
+      const filtered = allBookings.filter((b) => {
+        const matchesGroomer = selectedGroomer === "all" || b.groomer === selectedGroomer;
+        const matchesDay = selectedDay === "all" || b.date === selectedDay;
+        const matchesService = selectedService === "all" || b.service === selectedService;
+        return matchesGroomer && matchesDay && matchesService;
+      });
+
+      noUpcomingBookings.hidden = filtered.length > 0;
+      if (!filtered.length) {
+        upcomingBookingsEl.innerHTML = "";
+        return;
+      }
+
+      const grouped = new Map();
+      filtered.forEach((b) => {
+        if (!grouped.has(b.groomer)) grouped.set(b.groomer, []);
+        grouped.get(b.groomer).push(b);
+      });
+
+      upcomingBookingsEl.innerHTML = [...grouped.entries()].map(([groomer, items]) => {
+        const rowsHtml = items.map((item) => {
+          const pillClass = ["confirmed", "pending", "cancelled"].includes(item.statusKey) ? item.statusKey : "pending";
+          const metaLine = `${escapeHtml(formatShortDate(item.date))} · ${escapeHtml(item.time)}${item.code ? ` · ${escapeHtml(item.code)}` : ""}`;
+          return `
+            <article class="booking-item">
+              <div class="booking-meta">
+                <strong>${escapeHtml(item.pet)} · ${escapeHtml(item.service)}</strong>
+                <span>${metaLine}</span>
+              </div>
+              <span class="status-pill ${pillClass}">${escapeHtml(item.status)}</span>
+            </article>
+          `;
+        }).join("");
+
+        return `
+          <section class="groomer-group">
+            <div class="groomer-heading">
+              <div>
+                <span class="groomer-avatar">${escapeHtml(getInitials(groomer))}</span>
+                <div>
+                  <strong>${escapeHtml(groomer)}</strong>
+                  <span>${items.length} booking${items.length === 1 ? "" : "s"}</span>
+                </div>
+              </div>
+            </div>
+            <div class="groomer-bookings">${rowsHtml}</div>
+          </section>
+        `;
+      }).join("");
+    }
+
+    function subscribeToDashboardData() {
+      if (unsubscribeBookings) unsubscribeBookings();
+
+      unsubscribeBookings = onSnapshot(
+        collection(db, "bookings"),
+        (snapshot) => {
+          allBookings = [];
+          snapshot.forEach((docSnap) => {
+            allBookings.push(normalizeBooking(docSnap.id, docSnap.data()));
+          });
+
+          allBookings.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          updateStatsAndSummary(allBookings);
+          populateFilterOptions(allBookings);
+          renderUpcomingBookings();
+        },
+        (error) => {
+          console.error("Error subscribing to bookings on dashboard:", error);
+          noUpcomingBookings.textContent = "Unable to load live bookings from Firestore.";
+          noUpcomingBookings.hidden = false;
+        }
+      );
+
+      getDoc(doc(db, "settings", "shop")).then((snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.rating || data.satisfaction) {
+            statSatisfaction.textContent = String(data.rating || data.satisfaction);
+          }
+        }
+      }).catch(() => {});
+    }
+
+    [groomerFilter, dayFilter, serviceFilter].forEach((filter) => {
+      filter.addEventListener("change", renderUpcomingBookings);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        localStorage.removeItem("pawsikat_admin_logged_in");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const adminSnap = await getDoc(doc(db, "admins", user.uid));
+        if (!adminSnap.exists()) {
+          await signOut(auth);
+          localStorage.removeItem("pawsikat_admin_logged_in");
+          window.location.href = "login.html";
+          return;
+        }
+
+        localStorage.setItem("pawsikat_admin_logged_in", "true");
+        subscribeToDashboardData();
+      } catch (err) {
+        console.error("Admin authorization check failed:", err);
+      }
+    });
+  </script>
+</body>
+</html>

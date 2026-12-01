@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Public catalog: anyone reads, only admins write
+    match /services/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /packages/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /staff/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /private/{doc} { allow read, write: if isAdmin(); }
+    }
+
+    // Bookings: public can create a pending/unpaid booking with valid fields; only admins read/manage
+    match /bookings/{id} {
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.paymentStatus == 'unpaid'
+                    && request.resource.data.customer is map
+                    && request.resource.data.customer.email is string
+                    && request.resource.data.total is number
+                    && request.resource.data.total >= 0;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Slots: public can read a single slot doc by ID and claim an unused slot; admins manage all
+    match /slots/{id} {
+      allow get: if true;
+      allow create: if !exists(/databases/$(database)/documents/slots/$(id))
+                    && request.resource.data.keys().hasOnly(['bookingId', 'staffId', 'date', 'time'])
+                    && request.resource.data.bookingId is string
+                    && request.resource.data.staffId is string
+                    && request.resource.data.date is string
+                    && request.resource.data.time is string;
+      allow list, update, delete: if isAdmin();
+    }
+
+    // Admin-only collections
+    match /customers/{id} { allow read, write: if isAdmin(); }
+    match /pets/{id}      { allow read, write: if isAdmin(); }
+    match /payments/{id}  { allow read, write: if isAdmin(); }
+    match /admins/{id}    { allow read: if request.auth != null && request.auth.uid == id; allow write: if false; }
+  }
+}
